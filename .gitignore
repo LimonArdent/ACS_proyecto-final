@@ -1,0 +1,13 @@
+# Binarios
+server
+client
+
+# Archivos objeto
+*.o
+
+# Carpetas de build opcionales
+/build/
+/dist/
+
+# Logs
+*.log
