@@ -3,8 +3,6 @@
 
 #include <stddef.h>
 
-// Ejecutará un comando del sistema y escribirá la salida en 'output'.
-// Implementación real se hará a partir de días posteriores.
-int run_command(const char *cmd, char *output, size_t size);
+int ejecutar_comando(const char *cmd, char **out_buf, size_t *out_len);
 
-#endif // CMD_EXEC_H
+#endif
