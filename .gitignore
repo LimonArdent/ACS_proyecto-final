@@ -1,6 +1,6 @@
-# Binarios
-server
-client
+# Binarios en la raíz del repo
+/server
+/client
 
 # Archivos objeto
 *.o
