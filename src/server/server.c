@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
+#include "cmd_exec.h"
 
 #define TAM_BUFFER 1024
 
@@ -76,6 +77,52 @@ void handle_client(int client_fd)
 
         // ECO: reenviar lo mismo
         send(client_fd, buffer, n, 0);
+    }
+
+    close(client_fd);
+}
+
+//Dia 4: modificacion de handle_client para que el servidor pueda recibir comandos desde el cliente// 
+void handle_client(int client_fd)
+{
+    char buffer[TAM_BUFFER];
+    int n;
+
+    while (1)
+    {
+        memset(buffer, 0, sizeof(buffer));
+
+        // Recibir comando del cliente
+        n = recv(client_fd, buffer, sizeof(buffer) - 1, 0);
+        if (n <= 0)
+        {
+            printf("Cliente desconectado.\n");
+            break;
+        }
+
+        buffer[n] = '\0';
+        printf("Comando recibido: %s\n", buffer);
+
+        // Ejecutar comando
+        char *salida = NULL;
+        size_t longitud = 0;
+        if (ejecutar_comando(buffer, &salida, &longitud) == 0 && salida != NULL)
+        {
+            // Enviar salida al cliente en fragmentos si es necesario
+            size_t enviados = 0;
+            while (enviados < longitud)
+            {
+                size_t por_enviar = (longitud - enviados > TAM_BUFFER) ? TAM_BUFFER : longitud - enviados;
+                send(client_fd, salida + enviados, por_enviar, 0);
+                enviados += por_enviar;
+            }
+            free(salida);
+        }
+        else
+        {
+            const char *error_msg = "Error al ejecutar el comando.\n";
+            send(client_fd, error_msg, strlen(error_msg), 0);
+        }
     }
 
     close(client_fd);
