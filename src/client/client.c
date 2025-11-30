@@ -9,7 +9,7 @@
 /**
  * Función principal del cliente.
  * Recibe IP y puerto desde la línea de comandos, se conecta al servidor,
- * y permite enviar comandos en un bucle tipo eco.
+ * y permite enviar comandos en un bucle interactivo.
  */
 int main(int argc, char *argv[]) {
     // Validar argumentos: se espera IP y puerto
@@ -47,36 +47,61 @@ int main(int argc, char *argv[]) {
 
     printf("Conectado al servidor %s:%d\n", ip, puerto);
 
-    // Bucle de comandos tipo eco
+    // Bucle de comandos
     char buffer[BUFFER_SIZE];
-    while (1) {
+    int fin_sesion = 0;
+
+    while (!fin_sesion) {
         printf("Comando> ");
         if (fgets(buffer, BUFFER_SIZE, stdin) == NULL) {
             printf("Entrada inválida.\n");
             break;
         }
 
-        // Verificar si el usuario desea salir
+        // Verificar si el usuario desea salir (no se envía al servidor)
         if (strncmp(buffer, "salir", 5) == 0 || strncmp(buffer, "exit", 4) == 0) {
             printf("Desconectando del servidor...\n");
             break;
         }
 
         // Enviar comando al servidor
-        if (send(sockfd, buffer, strlen(buffer), 0) < 0) {
+        size_t longitud = strlen(buffer);
+        if (longitud == 0) {
+            continue; // nada que enviar
+        }
+
+        if (send(sockfd, buffer, longitud, 0) < 0) {
             perror("Error al enviar");
             break;
         }
 
-        // Recibir respuesta del servidor
-        int bytes_recibidos = recv(sockfd, buffer, BUFFER_SIZE - 1, 0);
-        if (bytes_recibidos <= 0) {
-            printf("Conexión cerrada por el servidor.\n");
-            break;
-        }
+        // Recibir respuesta del servidor (posiblemente en varios trozos)
+        // La idea es leer hasta que el servidor deje de enviar datos
+        // para este comando (recv devuelve menos de BUFFER_SIZE - 1)
+        while (1) {
+            int bytes_recibidos = recv(sockfd, buffer, BUFFER_SIZE - 1, 0);
+            if (bytes_recibidos < 0) {
+                perror("Error al recibir");
+                fin_sesion = 1;
+                break;
+            }
+            if (bytes_recibidos == 0) {
+                // El servidor cerró la conexión
+                printf("Conexión cerrada por el servidor.\n");
+                fin_sesion = 1;
+                break;
+            }
 
-        buffer[bytes_recibidos] = '\0';  // Asegurar fin de cadena
-        printf("Respuesta> %s", buffer);
+            buffer[bytes_recibidos] = '\0';  // Asegurar fin de cadena
+            printf("Respuesta> %s", buffer);
+
+            // Heurística sencilla:
+            // si recibimos menos de BUFFER_SIZE - 1 bytes, asumimos que
+            // el servidor terminó de enviar la respuesta de este comando.
+            if (bytes_recibidos < BUFFER_SIZE - 1) {
+                break;
+            }
+        }
     }
 
     // Cerrar socket

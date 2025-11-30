@@ -1,7 +1,11 @@
-#include "cmd_exec.h"
-#include <stdio.h>
-#include <stdlib.h>
+#include <stdio.h>    // FILE, popen, pclose
+#include <stdlib.h>   // malloc, realloc, free
 #include <string.h>
+#include "cmd_exec.h"
+
+// Declaraciones explícitas para evitar 'implicit declaration' con -std=c11
+FILE *popen(const char *command, const char *type);
+int pclose(FILE *stream);
 
 int ejecutar_comando(const char *cmd, char **out_buf, size_t *out_len)
 {
@@ -49,4 +53,3 @@ int ejecutar_comando(const char *cmd, char **out_buf, size_t *out_len)
 
     return 0;
 }
-
