@@ -58,13 +58,8 @@ int main(int argc, char *argv[]) {
             break;
         }
 
-        // Verificar si el usuario desea salir (no se envía al servidor)
-        if (strncmp(buffer, "salir", 5) == 0 || strncmp(buffer, "exit", 4) == 0) {
-            printf("Desconectando del servidor...\n");
-            break;
-        }
-
-        // Enviar comando al servidor
+        //Dia 5 - Permitir que el usuario escriba exit/salir para cerrar la conexion
+        // Enviar comando al servidor (incluye "salir"/"exit")
         size_t longitud = strlen(buffer);
         if (longitud == 0) {
             continue; // nada que enviar
@@ -72,6 +67,12 @@ int main(int argc, char *argv[]) {
 
         if (send(sockfd, buffer, longitud, 0) < 0) {
             perror("Error al enviar");
+            break;
+        }
+
+        // Verificar si el usuario desea salir (ahora sí se envía al servidor)
+        if (strncmp(buffer, "salir", 5) == 0 || strncmp(buffer, "exit", 4) == 0) {
+            printf("Comando de salida enviado. Cerrando cliente...\n");
             break;
         }
 
