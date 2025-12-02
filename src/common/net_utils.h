@@ -1,8 +1,9 @@
 #ifndef NET_UTILS_H
 #define NET_UTILS_H
 
-// Aquí luego declararán funciones como:
-// int create_server_socket(int port);
-// int connect_to_server(const char *host, int port);
+// Crea y configura el socket del servidor en el puerto indicado.
+// Devuelve el descriptor del socket listo para aceptar conexiones.
+// En caso de error, imprime un mensaje y termina el programa.
+int setup_server_socket(int puerto);
 
 #endif // NET_UTILS_H
