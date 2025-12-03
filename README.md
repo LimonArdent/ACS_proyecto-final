@@ -13,7 +13,7 @@ El proyecto utiliza un `Makefile` para automatizar la construcción. Desde la ra
 
 ```bash
 make
-
+bash'''
 ## Como ejecutar el Servidor
 
 El servidor debe iniciarse primero, por lo que se requiere especificar el puerto TCP donde escuchará conexiones.
