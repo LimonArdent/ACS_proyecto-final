@@ -1,19 +1,39 @@
+# Compilador y flags
 CC = gcc
-CFLAGS = -Wall -Wextra -std=c11
+CFLAGS = -Wall -Wextra -std=c11 -pthread -O2
 
-SERVER_SRC = src/server/server.c src/server/cmd_exec.c src/common/net_utils.c
-CLIENT_SRC = src/client/client.c src/common/net_utils.c
+# --- Fuentes del servidor ---
+SERVER_SRC = src/server/server.c \
+             src/server/cmd_exec.c \
+             src/common/net_utils.c
 
 SERVER_OBJ = $(SERVER_SRC:.c=.o)
+SERVER_BIN = server
+
+# --- Fuentes del cliente ---
+CLIENT_SRC = src/client/client.c \
+             src/common/net_utils.c
+
 CLIENT_OBJ = $(CLIENT_SRC:.c=.o)
+CLIENT_BIN = client
 
-all: server client
+# --- Default ---
+all: $(SERVER_BIN) $(CLIENT_BIN)
 
-server: $(SERVER_OBJ)
+# --- Construcción del servidor ---
+$(SERVER_BIN): $(SERVER_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^
 
-client: $(CLIENT_OBJ)
+# --- Construcción del cliente ---
+$(CLIENT_BIN): $(CLIENT_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^
 
+# --- Limpieza ---
 clean:
-	rm -f $(SERVER_OBJ) $(CLIENT_OBJ) server client
+	rm -f $(SERVER_OBJ) $(CLIENT_OBJ) $(SERVER_BIN) $(CLIENT_BIN)
+	rm -f tests/tmp.out tests/results.log
+
+# --- Tests ---
+test:
+	@echo "===== Ejecutando tests ====="
+	@cd tests && ./run_tests.sh
