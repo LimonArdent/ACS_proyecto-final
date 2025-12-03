@@ -9,7 +9,20 @@
 
 ## Compilación
 
-Por ahora (Día 1) el código solo muestra mensajes de prueba.
+El proyecto utiliza un `Makefile` para automatizar la construcción. Desde la raíz del proyecto, ejecuta:
 
 ```bash
 make
+
+## Como ejecutar el Servidor
+
+El servidor debe iniciarse primero, por lo que se requiere especificar el puerto TCP donde escuchará conexiones.
+```sintaxis
+./server <PUERTO>
+
+## Como ejecutar el Cliente
+
+Una vez que el servidor esté corriendo, abre una nueva terminal para el cliente, para ello se requiere la dirección IP del servidor y el puerto.
+```sintaxis
+./client <IP_SERVIDOR> <PUERTO>
+
