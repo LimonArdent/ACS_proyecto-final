@@ -86,7 +86,7 @@ static int is_forbidden(const char *cmd) {
 // Cada cliente se atiende en un hilo independiente.
 // Flujo:
 //   1. Recibir comando.
-//   2. Validar si es vacío, salida o prohibido.
+//   2. Validar si es vacío, salida, ayuda o prohibido.
 //   3. Ejecutar comando permitido y enviar salida.
 //   4. Cerrar conexión al terminar.
 // ===============================================================
@@ -116,7 +116,8 @@ void *handle_client(void *arg) {
 
         // Caso: comando vacío
         if (strlen(buffer) == 0) {
-            send(client_fd, "Comando vacío.\n", 15, 0);
+            const char *msg = "Comando vacío.\n";
+            send(client_fd, msg, strlen(msg), 0);
             continue;
         }
 
@@ -124,8 +125,25 @@ void *handle_client(void *arg) {
 
         // Caso: comando de salida
         if (strcmp(buffer, "salir") == 0 || strcmp(buffer, "exit") == 0) {
-            send(client_fd, "Sesión terminada.\n", 19, 0);
+            const char *msg = "Sesión terminada.\n";
+            send(client_fd, msg, strlen(msg), 0);
             break;
+        }
+
+        // Caso: comando de ayuda (help / ayuda)
+        if (strcmp(buffer, "help") == 0 || strcmp(buffer, "ayuda") == 0) {
+            const char *help_msg =
+                "=== Ayuda del servidor remoto ===\n"
+                "Este servidor ejecuta comandos de shell en el sistema remoto.\n"
+                "Ejemplos de comandos: ls, pwd, whoami, date, etc.\n"
+                "Comandos para terminar la sesión: salir, exit.\n"
+                "Comandos no permitidos por seguridad: rm, mv, kill, shutdown, reboot.\n"
+                "Escribe un comando y presiona Enter para ver su salida.\n";
+            if (send(client_fd, help_msg, strlen(help_msg), 0) < 0) {
+                perror("send(help)");
+            }
+            // Volver a esperar el siguiente comando del cliente
+            continue;
         }
 
         // Caso: comando prohibido
@@ -135,7 +153,9 @@ void *handle_client(void *arg) {
 
         char *token = strtok(aux, " \t");
         if (token && is_forbidden(token)) {
-            send(client_fd, "ERROR: Comando no permitido.\n", 30, 0);
+            const char *msg = "ERROR: Comando no permitido.\n";
+            send(client_fd, msg, strlen(msg), 0);
+            log_msg("[HILO] Comando prohibido bloqueado: %s", token);
             continue;
         }
 
@@ -146,7 +166,8 @@ void *handle_client(void *arg) {
             send(client_fd, salida, out_len, 0);
             free(salida);
         } else {
-            send(client_fd, "ERROR al ejecutar comando.\n", 28, 0);
+            const char *msg = "ERROR al ejecutar comando.\n";
+            send(client_fd, msg, strlen(msg), 0);
         }
     }
 
@@ -240,6 +261,11 @@ int main(int argc, char *argv[]) {
         listener_fds[listener_count++] = fd;
 
         int *pfd = malloc(sizeof(int));
+        if (!pfd) {
+            perror("malloc");
+            close(fd);
+            continue;
+        }
         *pfd = fd;
 
         pthread_t t;
