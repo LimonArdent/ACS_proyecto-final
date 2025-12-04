@@ -3,8 +3,26 @@
 #include <string.h>
 #include <unistd.h>
 #include <arpa/inet.h>
+#include <sys/socket.h>
+#include <ctype.h>   // isspace
 
 #define BUFFER_SIZE 1024
+
+/**
+ * Comprueba si una línea es vacía o contiene solo espacios/blancos.
+ */
+static int linea_vacia(const char *s) {
+    if (s == NULL) {
+        return 1;
+    }
+    while (*s) {
+        if (!isspace((unsigned char)*s)) {
+            return 0; // hay al menos un carácter no blanco
+        }
+        s++;
+    }
+    return 1;
+}
 
 /**
  * Función principal del cliente.
@@ -30,6 +48,7 @@ int main(int argc, char *argv[]) {
 
     // Configurar dirección del servidor
     struct sockaddr_in servidor;
+    memset(&servidor, 0, sizeof(servidor));
     servidor.sin_family = AF_INET;
     servidor.sin_port = htons(puerto);
     if (inet_pton(AF_INET, ip, &servidor.sin_addr) <= 0) {
@@ -46,6 +65,8 @@ int main(int argc, char *argv[]) {
     }
 
     printf("Conectado al servidor %s:%d\n", ip, puerto);
+    printf("Escribe comandos de shell y presiona Enter.\n");
+    printf("Usa 'salir' o 'exit' para terminar la sesión.\n\n");
 
     // Bucle de comandos
     char buffer[BUFFER_SIZE];
@@ -54,31 +75,31 @@ int main(int argc, char *argv[]) {
     while (!fin_sesion) {
         printf("Comando> ");
         if (fgets(buffer, BUFFER_SIZE, stdin) == NULL) {
-            printf("Entrada inválida.\n");
+            printf("Entrada finalizada por el usuario.\n");
             break;
         }
 
-        //Dia 5 - Permitir que el usuario escriba exit/salir para cerrar la conexion
-        // Enviar comando al servidor (incluye "salir"/"exit")
+        // Ignorar líneas vacías o solo con espacios
+        if (linea_vacia(buffer)) {
+            continue;
+        }
+
         size_t longitud = strlen(buffer);
         if (longitud == 0) {
             continue; // nada que enviar
         }
 
+        // Marcar si este comando es salir/exit (lo mandamos al servidor igual)
+        int es_salida = (strncmp(buffer, "salir", 5) == 0 ||
+                         strncmp(buffer, "exit", 4) == 0);
+
+        // Enviar comando al servidor (incluye "salir"/"exit")
         if (send(sockfd, buffer, longitud, 0) < 0) {
             perror("Error al enviar");
             break;
         }
 
-        // Verificar si el usuario desea salir (ahora sí se envía al servidor)
-        if (strncmp(buffer, "salir", 5) == 0 || strncmp(buffer, "exit", 4) == 0) {
-            printf("Comando de salida enviado. Cerrando cliente...\n");
-            break;
-        }
-
         // Recibir respuesta del servidor (posiblemente en varios trozos)
-        // La idea es leer hasta que el servidor deje de enviar datos
-        // para este comando (recv devuelve menos de BUFFER_SIZE - 1)
         while (1) {
             int bytes_recibidos = recv(sockfd, buffer, BUFFER_SIZE - 1, 0);
             if (bytes_recibidos < 0) {
@@ -102,6 +123,12 @@ int main(int argc, char *argv[]) {
             if (bytes_recibidos < BUFFER_SIZE - 1) {
                 break;
             }
+        }
+
+        // Si el comando fue salir/exit, cerramos después de mostrar la respuesta
+        if (es_salida) {
+            printf("Comando de salida enviado. Cerrando cliente...\n");
+            break;
         }
     }
 
