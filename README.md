@@ -1,32 +1,44 @@
-# ACS_PROYECTO_FINAL – Cliente/Servidor en C
+# ACS_PROYECTO_FINAL – Cliente/Servidor TCP en C
 
-## Estructura del proyecto
+## 1. Descripción general
 
-- `src/server/`: código del servidor.
-- `src/client/`: código del cliente.
-- `src/common/`: código compartido (constantes y utilidades de red).
-- `tests/`: casos de prueba técnicos.
+Este proyecto implementa una arquitectura **cliente–servidor** sobre TCP utilizando el lenguaje C.
 
-## Compilación
+- El **servidor**:
+  - Escucha en **uno o varios puertos TCP** (multipuerto).
+  - Acepta **múltiples clientes concurrentes** usando hilos (un hilo por cliente).
+  - Recibe comandos de texto, los valida, los ejecuta en el sistema remoto y devuelve la salida.
+  - Bloquea ciertos **comandos peligrosos** por motivos de seguridad.
+  - Ofrece un comando especial de **ayuda** (`help` / `ayuda`).
+  - Soporta cierre ordenado mediante la señal **SIGINT** (Ctrl+C).
 
-El proyecto utiliza un `Makefile` para automatizar la construcción. Desde la raíz del proyecto, ejecuta:
+- El **cliente**:
+  - Se conecta a la IP y puerto especificados.
+  - Permite al usuario escribir comandos de shell de forma interactiva.
+  - Muestra la salida enviada por el servidor.
+  - Permite finalizar la sesión con los comandos `salir` o `exit`.
 
-- `make`
+---
 
+## 2. Estructura del proyecto
 
-## Como ejecutar el Servidor
-
-El servidor debe iniciarse primero, por lo que se requiere especificar el puerto TCP donde escuchará conexiones.
-
-- `./server <PUERTO>`
-
-## Como ejecutar el Cliente
-
-Una vez que el servidor esté corriendo, abre una nueva terminal para el cliente, para ello se requiere la dirección IP del servidor y el puerto.
-
-- `./client <IP_SERVIDOR> <PUERTO>`
-
-
-
+```text
+ACS_proyecto-final/
+├── Makefile
+├── README.md
+├── src/
+│   ├── server/
+│   │   ├── server.c       // Servidor multipuerto + hilos + señales
+│   │   ├── cmd_exec.c     // Ejecuta comandos y captura salida
+│   │   └── cmd_exec.h
+│   ├── client/
+│   │   ├── client.c       // Cliente interactivo TCP
+│   │   └── client.h
+│   └── common/
+│       ├── common.h       // Constantes compartidas (BUFFER_SIZE, etc.)
+│       ├── net_utils.c    // Utilidades de red (socket de escucha)
+│       └── net_utils.h
+└── tests/
+    └── casos_prueba.md    // Casos de prueba del sistema
 
 
