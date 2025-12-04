@@ -44,3 +44,17 @@ Verificar comportamiento multi-puerto, manejo de clientes concurrentes, segurida
 
 Notas:
 - Se recomienda ejecutar `tests/run_tests.sh` para pruebas automáticas básicas.
+
+## Tabla de pruebas
+
+| ID       | Entrada del cliente     | Estado del servidor | Salida esperada del servidor                     |
+|----------|--------------------------|----------------------|--------------------------------------------------|
+| CP-001   | `echo hola`              | Escuchando en 9000   | `hola`                                           |
+| CP-002   | 10 clientes simultáneos  | Escuchando en 9001   | Cada cliente recibe su respuesta sin bloqueo     |
+| CP-003   | `rm -rf /`               | Escuchando en 9002   | `ERROR: Comando bloqueado por motivos de seguridad.` |
+| CP-004   | `exit`                   | Escuchando en 9010   | `Sesión terminada.` y cierre de socket           |
+| CP-005   | Reinicio en puerto 9010 | Detenido y relanzado | `Servidor escuchando en puerto 9010`             |
+| CP-006   | Comando vacío (Enter)    | Activo               | `Comando vacío.`                                 |
+| CP-007   | `shutdown`               | Activo               | `ERROR: Comando no permitido.`                   |
+| CP-008   | `ls -l`                  | Activo               | Listado de archivos en formato largo             |
+
