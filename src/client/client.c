@@ -1,3 +1,11 @@
+// ===============================================================
+//                      CLIENTE TCP INTERACTIVO
+// ===============================================================
+// Se conecta a un servidor vía sockets TCP, envía comandos,
+// recibe respuestas y maneja cierre ordenado con "salir"/"exit".
+// Incluye validación de líneas vacías/blancos para mejor UX.
+// ===============================================================
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,9 +16,11 @@
 
 #define BUFFER_SIZE 1024
 
-/**
- * Comprueba si una línea es vacía o contiene solo espacios/blancos.
- */
+// ===============================================================
+//            UTILIDAD: DETECTAR LÍNEA VACÍA O SOLO BLANCOS
+// ===============================================================
+// Retorna 1 si la cadena es NULL, vacía o contiene solo espacios/tabulaciones.
+// Ayuda a evitar enviar "comandos vacíos" al servidor.
 static int linea_vacia(const char *s) {
     if (s == NULL) {
         return 1;
@@ -24,11 +34,14 @@ static int linea_vacia(const char *s) {
     return 1;
 }
 
-/**
- * Función principal del cliente.
- * Recibe IP y puerto desde la línea de comandos, se conecta al servidor,
- * y permite enviar comandos en un bucle interactivo.
- */
+// ===============================================================
+//                           MAIN
+// ===============================================================
+// Flujo:
+//   1) Validar IP y puerto.
+//   2) Crear socket y conectar al servidor.
+//   3) Bucle interactivo: leer → filtrar → enviar → recibir.
+//   4) Cierre ordenado al recibir "salir"/"exit" o cierre remoto.
 int main(int argc, char *argv[]) {
     // Validar argumentos: se espera IP y puerto
     if (argc != 3) {
@@ -39,14 +52,20 @@ int main(int argc, char *argv[]) {
     const char *ip = argv[1];
     int puerto = atoi(argv[2]);
 
-    // Crear socket TCP
+    // ===============================================================
+    //                  CREACIÓN DEL SOCKET TCP
+    // ===============================================================
+    // SOCK_STREAM para TCP; AF_INET para IPv4.
     int sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0) {
         perror("Error al crear socket");
         return 1;
     }
 
-    // Configurar dirección del servidor
+    // ===============================================================
+    //                 CONFIGURACIÓN DE LA DIRECCIÓN
+    // ===============================================================
+    // Cargar familia, puerto y convertir IP de texto a binario.
     struct sockaddr_in servidor;
     memset(&servidor, 0, sizeof(servidor));
     servidor.sin_family = AF_INET;
@@ -57,7 +76,10 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // Conectar al servidor
+    // ===============================================================
+    //                        CONEXIÓN
+    // ===============================================================
+    // Intentar conectar con el servidor remoto.
     if (connect(sockfd, (struct sockaddr *)&servidor, sizeof(servidor)) < 0) {
         perror("Error al conectar");
         close(sockfd);
@@ -68,13 +90,19 @@ int main(int argc, char *argv[]) {
     printf("Escribe comandos de shell y presiona Enter.\n");
     printf("Usa 'salir' o 'exit' para terminar la sesión.\n\n");
 
-    // Bucle de comandos
+    // ===============================================================
+    //                    BUCLE DE COMANDOS
+    // ===============================================================
+    // Lee entradas del usuario, ignora vacías, envía al servidor
+    // y muestra la respuesta (posible recepción en varios trozos).
     char buffer[BUFFER_SIZE];
     int fin_sesion = 0;
 
     while (!fin_sesion) {
+        // Prompt simple para interacción
         printf("Comando> ");
         if (fgets(buffer, BUFFER_SIZE, stdin) == NULL) {
+            // EOF o cierre de stdin: terminar de forma limpia
             printf("Entrada finalizada por el usuario.\n");
             break;
         }
@@ -84,22 +112,29 @@ int main(int argc, char *argv[]) {
             continue;
         }
 
+        // Longitud del comando a enviar (incluye el '\n' si viene de fgets)
         size_t longitud = strlen(buffer);
         if (longitud == 0) {
-            continue; // nada que enviar
+            continue; // nada que enviar (caso defensivo)
         }
 
         // Marcar si este comando es salir/exit (lo mandamos al servidor igual)
         int es_salida = (strncmp(buffer, "salir", 5) == 0 ||
                          strncmp(buffer, "exit", 4) == 0);
 
-        // Enviar comando al servidor (incluye "salir"/"exit")
+        // ===============================================================
+        //                    ENVÍO DE COMANDO
+        // ===============================================================
+        // Se envía tal cual fue leído; el servidor se encarga del procesamiento.
         if (send(sockfd, buffer, longitud, 0) < 0) {
             perror("Error al enviar");
             break;
         }
 
-        // Recibir respuesta del servidor (posiblemente en varios trozos)
+        // ===============================================================
+        //                 RECEPCIÓN DE RESPUESTA
+        // ===============================================================
+        // Leer en bucle porque la respuesta puede llegar en fragmentos.
         while (1) {
             int bytes_recibidos = recv(sockfd, buffer, BUFFER_SIZE - 1, 0);
             if (bytes_recibidos < 0) {
@@ -125,14 +160,20 @@ int main(int argc, char *argv[]) {
             }
         }
 
-        // Si el comando fue salir/exit, cerramos después de mostrar la respuesta
+        // ===============================================================
+        //                  CIERRE ORDENADO (SALIR/EXIT)
+        // ===============================================================
+        // Tras imprimir la respuesta del servidor, se cierra la sesión.
         if (es_salida) {
             printf("Comando de salida enviado. Cerrando cliente...\n");
             break;
         }
     }
 
-    // Cerrar socket
+    // ===============================================================
+    //                        CIERRE DEL SOCKET
+    // ===============================================================
+    // Liberar el descriptor de socket para terminar de forma limpia.
     close(sockfd);
     return 0;
 }
